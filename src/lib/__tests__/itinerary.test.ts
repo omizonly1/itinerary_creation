@@ -5,7 +5,7 @@ import path from "node:path";
 import { after, describe, it } from "node:test";
 
 const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "algoni-test-"));
-process.env.ITINERARY_DB_PATH = path.join(tempDir, "test.db");
+process.env.ITINERARY_DATA_FILE = path.join(tempDir, "store.json");
 
 import {
   DEFAULT_COMPANY_PROFILE,
@@ -36,8 +36,8 @@ after(() => {
 });
 
 describe("Al Goni Tours and Travels Brand & Itinerary Suite", () => {
-  it("seeds default Al Goni company details and credentials", () => {
-    const profile = getCompanyProfile();
+  it("seeds default Al Goni company details and credentials", async () => {
+    const profile = await getCompanyProfile();
     assert.equal(profile.name, "Al Goni Tours and Travels");
     assert.equal(profile.tagline, "Crafting Your Perfect Getaway");
     assert.equal(profile.gstNumber, "19ANLPG7018G1ZW");
@@ -47,11 +47,13 @@ describe("Al Goni Tours and Travels Brand & Itinerary Suite", () => {
     assert.equal(profile.logoUrl, "/brand/al-goni-logo.png");
   });
 
-  it("updates and resets company profile cleanly", () => {
-    const updated = updateCompanyProfile({ tagline: "Your World, Our Care" });
+  it("updates and resets company profile cleanly", async () => {
+    const updated = await updateCompanyProfile({
+      tagline: "Your World, Our Care",
+    });
     assert.equal(updated.tagline, "Your World, Our Care");
 
-    const reset = resetCompanyProfile();
+    const reset = await resetCompanyProfile();
     assert.equal(reset.tagline, DEFAULT_COMPANY_PROFILE.tagline);
   });
 
@@ -91,8 +93,8 @@ describe("Al Goni Tours and Travels Brand & Itinerary Suite", () => {
     assert.equal(custom.packagePrice, custom.pricePerPerson * 3);
   });
 
-  it("supports full CRUD, duplication, and slug lookup in SQLite", () => {
-    const initialCount = listItineraries().length;
+  it("supports full CRUD, duplication, and slug lookup", async () => {
+    const initialCount = (await listItineraries()).length;
     assert.ok(initialCount >= 2);
 
     const draft = buildTemplateItinerary({
@@ -107,7 +109,7 @@ describe("Al Goni Tours and Travels Brand & Itinerary Suite", () => {
       pace: "Relaxed",
     });
 
-    const created = createItinerary({
+    const created = await createItinerary({
       status: "draft",
       title: draft.title,
       clientName: "Imran Hossain",
@@ -130,21 +132,21 @@ describe("Al Goni Tours and Travels Brand & Itinerary Suite", () => {
       days: draft.days,
     });
 
-    assert.equal(getItineraryById(created.id)?.clientName, "Imran Hossain");
-    assert.equal(getItineraryBySlug(created.slug)?.id, created.id);
+    assert.equal((await getItineraryById(created.id))?.clientName, "Imran Hossain");
+    assert.equal((await getItineraryBySlug(created.slug))?.id, created.id);
 
-    const updated = updateItinerary(created.id, { status: "approved" });
+    const updated = await updateItinerary(created.id, { status: "approved" });
     assert.equal(updated?.status, "approved");
 
-    const copy = duplicateItinerary(created.id);
+    const copy = await duplicateItinerary(created.id);
     assert.ok(copy);
     assert.equal(copy.status, "draft");
     assert.notEqual(copy.id, created.id);
     assert.notEqual(copy.slug, created.slug);
 
-    assert.equal(deleteItinerary(created.id), true);
-    assert.equal(deleteItinerary(copy.id), true);
-    assert.equal(listItineraries().length, initialCount);
+    assert.equal(await deleteItinerary(created.id), true);
+    assert.equal(await deleteItinerary(copy.id), true);
+    assert.equal((await listItineraries()).length, initialCount);
   });
 
   it("formats INR currency cleanly", () => {
@@ -152,4 +154,3 @@ describe("Al Goni Tours and Travels Brand & Itinerary Suite", () => {
     assert.ok(formatted.includes("45,000"));
   });
 });
-

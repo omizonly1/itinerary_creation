@@ -17,7 +17,7 @@ export async function GET(request: Request) {
         ? (statusParam as ItineraryStatus)
         : "all";
 
-    const itineraries = listItineraries({ query, status });
+    const itineraries = await listItineraries({ query, status });
     return NextResponse.json({ itineraries });
   } catch (err) {
     return NextResponse.json(
@@ -30,7 +30,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as Record<string, unknown>;
-    const brand = getCompanyProfile();
+    const brand = await getCompanyProfile();
 
     const durationDays = Math.max(1, Math.min(21, Number(body.durationDays) || 3));
     const startDate =
@@ -76,7 +76,7 @@ export async function POST(request: Request) {
         ? Math.max(0, Number(body.packagePrice) || 0)
         : pricePerPerson * travelerCount;
 
-    const itinerary = createItinerary({
+    const itinerary = await createItinerary({
       status:
         body.status === "sent" || body.status === "approved"
           ? body.status
@@ -129,4 +129,3 @@ export async function POST(request: Request) {
     );
   }
 }
-

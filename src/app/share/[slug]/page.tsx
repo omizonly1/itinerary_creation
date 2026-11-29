@@ -13,8 +13,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   await connection();
   const { slug } = await params;
-  const itinerary = getItineraryBySlug(slug);
-  const brand = getCompanyProfile();
+  const itinerary = await getItineraryBySlug(slug);
+  const brand = await getCompanyProfile();
   return {
     title: itinerary?.title?.trim() || brand.name,
   };
@@ -27,8 +27,8 @@ async function ShareContent({
 }) {
   await connection();
   const { slug } = await params;
-  const brand = getCompanyProfile();
-  const itinerary = getItineraryBySlug(slug);
+  const brand = await getCompanyProfile();
+  const itinerary = await getItineraryBySlug(slug);
 
   if (!itinerary) {
     notFound();

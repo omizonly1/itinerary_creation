@@ -10,7 +10,7 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const itinerary = getItineraryById(id);
+  const itinerary = await getItineraryById(id);
   if (!itinerary) {
     return NextResponse.json({ error: "Itinerary not found" }, { status: 404 });
   }
@@ -24,7 +24,7 @@ export async function PATCH(
   try {
     const { id } = await context.params;
     const body = (await request.json()) as Record<string, unknown>;
-    const updated = updateItinerary(id, body);
+    const updated = await updateItinerary(id, body);
     if (!updated) {
       return NextResponse.json({ error: "Itinerary not found" }, { status: 404 });
     }
@@ -42,10 +42,9 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const deleted = deleteItinerary(id);
+  const deleted = await deleteItinerary(id);
   if (!deleted) {
     return NextResponse.json({ error: "Itinerary not found" }, { status: 404 });
   }
   return NextResponse.json({ deleted: true });
 }
-

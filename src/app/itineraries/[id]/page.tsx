@@ -13,8 +13,8 @@ async function EditorContent({
 }) {
   await connection();
   const { id } = await params;
-  const brand = getCompanyProfile();
-  const itinerary = getItineraryById(id);
+  const brand = await getCompanyProfile();
+  const itinerary = await getItineraryById(id);
 
   if (!itinerary) {
     notFound();

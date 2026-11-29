@@ -7,7 +7,7 @@ import {
 
 export async function GET() {
   try {
-    const profile = getCompanyProfile();
+    const profile = await getCompanyProfile();
     return NextResponse.json({
       profile,
       aiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
@@ -24,7 +24,7 @@ export async function PUT(request: Request) {
   try {
     const body = (await request.json()) as Record<string, unknown>;
     if (body.reset === true) {
-      const profile = resetCompanyProfile();
+      const profile = await resetCompanyProfile();
       return NextResponse.json({ profile });
     }
 
@@ -62,7 +62,7 @@ export async function PUT(request: Request) {
         .filter(Boolean);
     }
 
-    const profile = updateCompanyProfile(patch);
+    const profile = await updateCompanyProfile(patch);
     return NextResponse.json({ profile });
   } catch (err) {
     return NextResponse.json(
@@ -71,4 +71,3 @@ export async function PUT(request: Request) {
     );
   }
 }
-

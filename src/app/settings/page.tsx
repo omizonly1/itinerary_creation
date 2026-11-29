@@ -7,7 +7,7 @@ import { getCompanyProfile } from "@/lib/db";
 
 async function SettingsContent() {
   await connection();
-  const brand = getCompanyProfile();
+  const brand = await getCompanyProfile();
 
   return (
     <>

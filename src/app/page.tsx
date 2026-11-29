@@ -7,8 +7,8 @@ import { getCompanyProfile, listItineraries } from "@/lib/db";
 
 async function DashboardContent() {
   await connection();
-  const brand = getCompanyProfile();
-  const itineraries = listItineraries();
+  const brand = await getCompanyProfile();
+  const itineraries = await listItineraries();
 
   return (
     <>

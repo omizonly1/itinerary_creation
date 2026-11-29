@@ -7,7 +7,7 @@ import { getCompanyProfile } from "@/lib/db";
 
 async function NewItineraryContent() {
   await connection();
-  const brand = getCompanyProfile();
+  const brand = await getCompanyProfile();
   const aiConfigured = Boolean(process.env.GEMINI_API_KEY?.trim());
 
   return (

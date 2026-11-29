@@ -6,10 +6,9 @@ export async function POST(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const copy = duplicateItinerary(id);
+  const copy = await duplicateItinerary(id);
   if (!copy) {
     return NextResponse.json({ error: "Itinerary not found" }, { status: 404 });
   }
   return NextResponse.json({ itinerary: copy }, { status: 201 });
 }
-

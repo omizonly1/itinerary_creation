@@ -39,9 +39,9 @@ export async function POST(request: Request) {
     };
 
     const draft = await generateItineraryDraft(input);
-    const brand = getCompanyProfile();
+    const brand = await getCompanyProfile();
 
-    const itinerary = createItinerary({
+    const itinerary = await createItinerary({
       status: "draft",
       title: draft.title,
       clientName: input.clientName,
@@ -85,4 +85,3 @@ export async function POST(request: Request) {
     );
   }
 }
-
