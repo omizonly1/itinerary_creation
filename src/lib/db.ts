@@ -18,9 +18,41 @@ interface StoreState {
 
 const BLOB_STORE_NAME = "algoni-itineraries";
 const BLOB_STATE_KEY = "store-v1";
+const BLOB_TIMEOUT_MS = 2000;
+const BLOB_BACKOFF_MS = 60_000;
 
 let memoryFallbackState: StoreState | null = null;
 let writeQueue: Promise<unknown> = Promise.resolve();
+let blobsDisabledUntil = 0;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error(`${label} timed out after ${ms}ms`));
+    }, ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
+function getSafeBlobStore() {
+  return getStore({
+    name: BLOB_STORE_NAME,
+    fetch: (input, init) =>
+      fetch(input, {
+        ...init,
+        signal: init?.signal ?? AbortSignal.timeout(1500),
+      }),
+  });
+}
 
 function createInitialState(): StoreState {
   const now = new Date().toISOString();
@@ -176,13 +208,18 @@ function writeToFileSystem(state: StoreState): boolean {
 }
 
 async function loadState(): Promise<StoreState> {
-  if (!process.env.ITINERARY_DATA_FILE && isNetlifyRuntime()) {
+  if (
+    !process.env.ITINERARY_DATA_FILE &&
+    isNetlifyRuntime() &&
+    Date.now() >= blobsDisabledUntil
+  ) {
     try {
-      const store = getStore(BLOB_STORE_NAME);
-      const blobState = (await store.get(BLOB_STATE_KEY, {
-        type: "json",
-        consistency: "strong",
-      })) as StoreState | null;
+      const store = getSafeBlobStore();
+      const blobState = (await withTimeout(
+        store.get(BLOB_STATE_KEY, { type: "json" }),
+        BLOB_TIMEOUT_MS,
+        "Netlify Blobs read"
+      )) as StoreState | null;
 
       if (
         blobState &&
@@ -194,11 +231,16 @@ async function loadState(): Promise<StoreState> {
       }
 
       const initial = createInitialState();
-      await store.setJSON(BLOB_STATE_KEY, initial);
+      await withTimeout(
+        store.setJSON(BLOB_STATE_KEY, initial),
+        BLOB_TIMEOUT_MS,
+        "Netlify Blobs seed"
+      );
       memoryFallbackState = initial;
       return initial;
     } catch {
-      // Fall through to /tmp or memory fallback if Blobs context is absent
+      blobsDisabledUntil = Date.now() + BLOB_BACKOFF_MS;
+      // Fall through to /tmp or memory fallback if Blobs is slow/unavailable
     }
   }
 
@@ -221,12 +263,21 @@ async function loadState(): Promise<StoreState> {
 async function persistState(state: StoreState): Promise<void> {
   memoryFallbackState = state;
 
-  if (!process.env.ITINERARY_DATA_FILE && isNetlifyRuntime()) {
+  if (
+    !process.env.ITINERARY_DATA_FILE &&
+    isNetlifyRuntime() &&
+    Date.now() >= blobsDisabledUntil
+  ) {
     try {
-      const store = getStore(BLOB_STORE_NAME);
-      await store.setJSON(BLOB_STATE_KEY, state);
+      const store = getSafeBlobStore();
+      await withTimeout(
+        store.setJSON(BLOB_STATE_KEY, state),
+        BLOB_TIMEOUT_MS,
+        "Netlify Blobs write"
+      );
       return;
     } catch {
+      blobsDisabledUntil = Date.now() + BLOB_BACKOFF_MS;
       // Fall through to /tmp or memory fallback
     }
   }

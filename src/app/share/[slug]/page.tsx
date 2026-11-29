@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { connection } from "next/server";
+
+export const dynamic = "force-dynamic";
 import { BrandedProposalView } from "@/components/BrandedProposalView";
 import { PageShellFallback } from "@/components/PageShellFallback";
 import { getCompanyProfile, getItineraryBySlug } from "@/lib/db";

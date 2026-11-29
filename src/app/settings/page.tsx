@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
+
+export const dynamic = "force-dynamic";
 import { AppHeader } from "@/components/AppHeader";
 import { BrandSettingsClient } from "@/components/BrandSettingsClient";
 import { PageShellFallback } from "@/components/PageShellFallback";
